@@ -1,12 +1,13 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#10131f">
-  <title>Ambi-Bot | Horloge</title>
+  <title>Ambi-Bot | Télécommande</title>
 
-  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 
   <style>
     * { box-sizing: border-box; }
@@ -20,11 +21,27 @@
       font-family: Arial, sans-serif;
     }
 
-    .container { width: 100%; max-width: 650px; margin: auto; }
+    .container {
+      width: 100%;
+      max-width: 650px;
+      margin: auto;
+    }
 
-    header { text-align: center; padding: 25px 10px; }
-    header h1 { margin: 0; font-size: 36px; color: #80e6ff; }
-    header p { color: #aeb5cc; margin-top: 10px; }
+    header {
+      text-align: center;
+      padding: 25px 10px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 36px;
+      color: #80e6ff;
+    }
+
+    header p {
+      color: #aeb5cc;
+      margin-top: 10px;
+    }
 
     .card {
       background: #1b2030;
@@ -35,7 +52,10 @@
       box-shadow: 0 8px 25px #0003;
     }
 
-    h2 { margin: 0 0 16px; font-size: 20px; }
+    h2 {
+      margin: 0 0 16px;
+      font-size: 20px;
+    }
 
     .status {
       padding: 12px;
@@ -46,9 +66,15 @@
       margin-top: 12px;
       font-size: 14px;
     }
-    .status.connected { color: #80ffb0; background: #173629; }
 
-    input[type="text"], input[type="password"] {
+    .status.connected {
+      color: #80ffb0;
+      background: #173629;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="number"] {
       width: 100%;
       padding: 14px;
       border: 1px solid #424c65;
@@ -58,7 +84,11 @@
       font-size: 16px;
       outline: none;
     }
-    input:focus { border-color: #80e6ff; }
+
+    input:focus,
+    textarea:focus {
+      border-color: #80e6ff;
+    }
 
     button {
       border: none;
@@ -71,18 +101,83 @@
       cursor: pointer;
       transition: 0.15s;
     }
+
     button:active { transform: scale(0.97); }
     button:hover { filter: brightness(1.2); }
-    button.actif { background: #087f9e; outline: 2px solid #80e6ff; }
-    button:disabled { opacity: 0.35; cursor: not-allowed; filter: none; }
 
-    .full { width: 100%; margin-top: 12px; }
+    button.actif {
+      background: #087f9e;
+      outline: 2px solid #80e6ff;
+    }
+
+    button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      filter: none;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .grid button { min-height: 55px; }
+
+    .full {
+      width: 100%;
+      margin-top: 12px;
+    }
+
     .envoi { background: #087f9e; }
     .danger { background: #a83245; }
 
-    .label { display: block; color: #b9c2d8; margin: 15px 0 8px; font-size: 14px; }
-    .small { color: #9da8c2; font-size: 13px; margin-top: 8px; }
-    .value { color: #80e6ff; font-weight: bold; }
+    .label {
+      display: block;
+      color: #b9c2d8;
+      margin: 15px 0 8px;
+      font-size: 14px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #80e6ff;
+    }
+
+    input[type="color"] {
+      width: 100%;
+      height: 55px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 90px;
+      resize: vertical;
+      padding: 14px;
+      border: 1px solid #424c65;
+      border-radius: 10px;
+      background: #111624;
+      color: white;
+      font-size: 16px;
+      font-family: Arial, sans-serif;
+    }
+
+    .small {
+      color: #9da8c2;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    #panneauLeds { display: none; }
+
+    .value {
+      color: #80e6ff;
+      font-weight: bold;
+    }
 
     .horloge {
       text-align: center;
@@ -93,13 +188,39 @@
       margin: 18px 0;
       letter-spacing: 2px;
     }
-    .horloge-secondaire { text-align: center; color: #aeb5cc; font-size: 14px; margin-bottom: 15px; }
 
-    .modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
-    .commandes-temps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
-    .ajouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .horloge-secondaire {
+      text-align: center;
+      color: #aeb5cc;
+      font-size: 14px;
+      margin-bottom: 15px;
+    }
 
-    .separateur { border: 0; border-top: 1px solid #30394f; margin: 22px 0; }
+    .modes {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+    }
+
+    .commandes-temps {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .ajouts {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .separateur {
+      border: 0;
+      border-top: 1px solid #30394f;
+      margin: 22px 0;
+    }
 
     #alarme {
       display: none;
@@ -109,10 +230,20 @@
       margin-top: 12px;
     }
 
-    #boutonLeds { font-size: 17px; padding: 18px; }
-    #boutonLeds.actif { background: #1f8f55; outline: 2px solid #80ffb0; }
+    #statutAuto {
+      padding: 12px;
+      border-radius: 10px;
+      background: #292f40;
+      color: #80e6ff;
+      line-height: 1.5;
+    }
 
-    footer { text-align: center; color: #727e98; font-size: 12px; padding: 15px; }
+    footer {
+      text-align: center;
+      color: #727e98;
+      font-size: 12px;
+      padding: 15px;
+    }
 
     @media (max-width: 420px) {
       body { padding: 12px; }
@@ -127,7 +258,7 @@
 
   <header>
     <h1>🐱 Ambi-Bot</h1>
-    <p>Horloge, chrono et minuteur</p>
+    <p>Ta télécommande à distance</p>
   </header>
 
   <!-- CONNEXION MQTT -->
@@ -135,31 +266,69 @@
     <h2>🌐 Connexion à Ambi-Bot</h2>
 
     <label class="label" for="mqttUser">Identifiant MQTT</label>
-    <input type="text" id="mqttUser" value="NoahDupont" autocomplete="username">
+    <input type="text" id="mqttUser"
+           value="NoahDupont" autocomplete="username">
 
     <label class="label" for="mqttPassword">Mot de passe MQTT</label>
-    <input type="password" id="mqttPassword" placeholder="Ton mot de passe MQTT" autocomplete="current-password">
+    <input type="password" id="mqttPassword"
+           placeholder="Ton mot de passe MQTT"
+           autocomplete="current-password">
 
-    <button class="envoi full" id="connecterMQTT">Se connecter</button>
+    <button class="envoi full" id="connecterMQTT">
+      Se connecter
+    </button>
 
-    <div id="connexionMQTT" class="status">Non connecté</div>
+    <div id="connexionMQTT" class="status">
+      Non connecté
+    </div>
+  </section>
+
+  <!-- HUMEUR -->
+  <section class="card">
+    <h2>🎭 Humeur d'Ambi-Bot</h2>
+
+    <p>Humeur actuelle :
+      <span id="actuelle" class="value">Inconnue</span>
+    </p>
+
+    <div class="grid">
+      <button data-h="0">😐 Neutre</button>
+      <button data-h="1">😴 Dodo</button>
+      <button data-h="2">😡 Colère</button>
+      <button data-h="3">😨 Peur</button>
+      <button data-h="4">💡 LEDs</button>
+    </div>
   </section>
 
   <!-- LEDS -->
-  <section class="card">
-    <h2>💡 Mode LEDs</h2>
-    <p class="small">
-      Active ou désactive le mode LEDs d'Ambi-Bot.
-      Désactivé, il revient à l'humeur neutre.
+  <section class="card" id="panneauLeds">
+    <h2>💡 Contrôle des LEDs</h2>
+
+    <p>Effet lumineux</p>
+
+    <div class="grid">
+      <button data-p="0">Couleur fixe</button>
+      <button data-p="1">Arc-en-ciel</button>
+      <button data-p="2">Multicolore</button>
+      <button data-p="3">Respiration</button>
+      <button data-p="4">Clignotement</button>
+    </div>
+
+    <label class="label" for="couleur">Choisir une couleur</label>
+    <input type="color" id="couleur" value="#ffffff">
+
+    <p>Couleur sélectionnée :
+      <span id="codeCouleur" class="value">#FFFFFF</span>
     </p>
-    <button class="full" id="boutonLeds">💡 Mode LEDs : désactivé</button>
   </section>
 
   <!-- CHRONO ET MINUTEUR -->
   <section class="card">
     <h2>⏱️ Chrono et minuteur</h2>
 
-    <p class="small">Choisis ce que tu souhaites afficher sur Ambi-Bot :</p>
+    <p class="small">
+      Choisis ce que tu souhaites afficher sur Ambi-Bot :
+    </p>
 
     <div class="modes">
       <button data-m="0">🐱 Visage</button>
@@ -173,7 +342,9 @@
     <div>
       <h2>🕒 Heure actuelle</h2>
       <div class="horloge" id="tHeure">--:--:--</div>
-      <p class="horloge-secondaire" id="infoHeure">En attente de synchronisation...</p>
+      <p class="horloge-secondaire" id="infoHeure">
+        En attente de synchronisation...
+      </p>
     </div>
 
     <hr class="separateur">
@@ -181,11 +352,17 @@
     <!-- CHRONO -->
     <div>
       <h2>⏱️ Chronomètre</h2>
+
       <div class="horloge" id="tChrono">00:00:00</div>
 
       <div class="commandes-temps">
-        <button class="envoi" id="chronoToggle">▶ Démarrer</button>
-        <button class="danger" id="chronoReset">↺ Remise à zéro</button>
+        <button class="envoi" id="chronoToggle">
+          ▶ Démarrer
+        </button>
+
+        <button class="danger" id="chronoReset">
+          ↺ Remise à zéro
+        </button>
       </div>
     </div>
 
@@ -194,12 +371,21 @@
     <!-- MINUTEUR -->
     <div>
       <h2>⏳ Minuteur</h2>
+
       <div class="horloge" id="tMin">00:00</div>
-      <p class="horloge-secondaire" id="minStatut">Réglage du minuteur</p>
+
+      <p class="horloge-secondaire" id="minStatut">
+        Réglage du minuteur
+      </p>
 
       <div class="commandes-temps">
-        <button class="envoi" id="minToggle">▶ Démarrer</button>
-        <button class="danger" id="minReset">↺ Réinitialiser</button>
+        <button class="envoi" id="minToggle">
+          ▶ Démarrer
+        </button>
+
+        <button class="danger" id="minReset">
+          ↺ Réinitialiser
+        </button>
       </div>
 
       <p class="small">Ajouter ou retirer du temps :</p>
@@ -210,13 +396,94 @@
         <button data-a="10">+ 10 sec</button>
       </div>
 
-      <div id="alarme">🔔 Minuteur terminé !</div>
+      <div id="alarme">
+        🔔 Minuteur terminé !
+      </div>
     </div>
   </section>
 
-  <div id="statut" class="status">En attente d'une connexion...</div>
+  <!-- PHRASES AUTOMATIQUES -->
+  <section class="card">
+    <h2>🎲 Phrases automatiques</h2>
 
-  <footer>Ambi-Bot · Télécommande MQTT</footer>
+    <p class="small">
+      Ambi-Bot choisira une phrase au hasard et la prononcera
+      automatiquement à intervalles aléatoires.
+    </p>
+
+    <label class="label" for="phrasesAuto">
+      Mes phrases (une par ligne)
+    </label>
+
+    <textarea id="phrasesAuto"
+      maxlength="5000"
+      placeholder="Salut !&#10;Tu vas bien ?&#10;Je suis Ambi-Bot !&#10;Tu veux jouer avec moi ?"></textarea>
+
+    <p class="small">
+      Une phrase ne peut pas dépasser 120 caractères.
+    </p>
+
+    <label class="label" for="delaiMin">
+      Délai minimum (minutes)
+    </label>
+
+    <input type="number" id="delaiMin"
+      value="2" min="1" max="1440">
+
+    <label class="label" for="delaiMax">
+      Délai maximum (minutes)
+    </label>
+
+    <input type="number" id="delaiMax"
+      value="10" min="1" max="1440">
+
+    <button class="envoi full" id="demarrerAuto">
+      ▶ Activer les phrases automatiques
+    </button>
+
+    <button class="danger full" id="arreterAuto">
+      ⏹ Désactiver
+    </button>
+
+    <p class="small" id="statutAuto">
+      Phrases automatiques désactivées.
+    </p>
+  </section>
+
+  <!-- PAROLE -->
+  <section class="card">
+    <h2>💬 Faire parler Ambi-Bot</h2>
+
+    <textarea id="texte" maxlength="120"
+      placeholder="Écris un message à faire prononcer..."></textarea>
+
+    <p class="small" id="compteur">0 / 120</p>
+
+    <label class="label" for="vitesse">
+      Vitesse : <span id="valVitesse" class="value">Normale</span>
+    </label>
+
+    <input type="range" id="vitesse"
+           min="40" max="200" value="90">
+
+    <button class="envoi full" id="envoyerTexte">
+      Envoyer le message
+    </button>
+
+    <button class="danger full" id="stopTexte">
+      ⏹ Arrêter la parole
+    </button>
+
+    <p class="small" id="parole"></p>
+  </section>
+
+  <div id="statut" class="status">
+    En attente d'une connexion...
+  </div>
+
+  <footer>
+    Ambi-Bot · Télécommande MQTT
+  </footer>
 
 </div>
 
@@ -225,18 +492,34 @@
   // CONFIGURATION MQTT
   // ==========================================
 
-  const MQTT_URL = "wss://zbd21d70.ala.eu-central-1.emqxsl.com:8084/mqtt";
-  const TOPIC_COMMANDE = "ambi-bot/NoahDupont/commande";
-  const TOPIC_ETAT = "ambi-bot/NoahDupont/etat";
+  const MQTT_URL =
+    "wss://zbd21d70.ala.eu-central-1.emqxsl.com:8084/mqtt";
 
-  // Valeurs d'humeur côté Ambi-Bot
-  const HUMEUR_NEUTRE = 0;
-  const HUMEUR_LEDS = 4;
+  const TOPIC_COMMANDE =
+    "ambi-bot/NoahDupont/commande";
 
+  const TOPIC_ETAT =
+    "ambi-bot/NoahDupont/etat";
+
+  const noms = [
+    "Neutre", "Dodo", "Colère", "Peur", "LEDs"
+  ];
+
+  const boutons = document.querySelectorAll("button[data-h]");
+  const effets = document.querySelectorAll("button[data-p]");
   const modes = document.querySelectorAll("button[data-m]");
   const ajouts = document.querySelectorAll("button[data-a]");
 
   const statut = document.getElementById("statut");
+  const panneau = document.getElementById("panneauLeds");
+  const picker = document.getElementById("couleur");
+  const codeCouleur = document.getElementById("codeCouleur");
+  const champ = document.getElementById("texte");
+  const compteur = document.getElementById("compteur");
+  const vitesse = document.getElementById("vitesse");
+  const valVitesse = document.getElementById("valVitesse");
+  const parole = document.getElementById("parole");
+
   const connexionMQTT = document.getElementById("connexionMQTT");
   const mqttUser = document.getElementById("mqttUser");
   const mqttPassword = document.getElementById("mqttPassword");
@@ -249,11 +532,10 @@
   const minToggle = document.getElementById("minToggle");
   const minStatut = document.getElementById("minStatut");
   const alarme = document.getElementById("alarme");
-  const boutonLeds = document.getElementById("boutonLeds");
 
   let client = null;
   let connecte = false;
-  let ledsActives = false;
+  let dernierEnvoi = 0;
 
   // ==========================================
   // ETAT DE L'HORLOGE
@@ -262,19 +544,35 @@
   let etatHorloge = null;
   let recuLe = 0;
 
-  function afficherLeds() {
-    boutonLeds.classList.toggle("actif", ledsActives);
-    boutonLeds.textContent = ledsActives
-      ? "💡 Mode LEDs : activé"
-      : "💡 Mode LEDs : désactivé";
-  }
-
   function afficher(d) {
-    // Mode LEDs
-    if (d.humeur !== undefined) {
-      ledsActives = Number(d.humeur) === HUMEUR_LEDS;
-      afficherLeds();
+    document.getElementById("actuelle").textContent =
+      noms[d.humeur] || "Inconnue";
+
+    boutons.forEach(b => {
+      b.classList.toggle(
+        "actif",
+        Number(b.dataset.h) === Number(d.humeur)
+      );
+    });
+
+    panneau.style.display =
+      Number(d.humeur) === 4 ? "block" : "none";
+
+    effets.forEach(b => {
+      b.classList.toggle(
+        "actif",
+        Number(b.dataset.p) === Number(d.preset)
+      );
+    });
+
+    if (document.activeElement !== picker && d.couleur) {
+      picker.value = d.couleur;
+      codeCouleur.textContent = d.couleur.toUpperCase();
     }
+
+    parole.textContent = d.texteEnCours
+      ? "💬 Ambi-Bot est en train de parler..."
+      : "";
 
     // Données chrono et minuteur
     if (d.chrono !== undefined) {
@@ -292,17 +590,33 @@
       recuLe = performance.now();
 
       modes.forEach(b => {
-        b.classList.toggle("actif", Number(b.dataset.m) === etatHorloge.mode);
+        b.classList.toggle(
+          "actif",
+          Number(b.dataset.m) === etatHorloge.mode
+        );
       });
 
-      chronoToggle.textContent = etatHorloge.chronoActif ? "⏸ Pause" : "▶ Démarrer";
+      chronoToggle.textContent = etatHorloge.chronoActif
+        ? "⏸ Pause"
+        : "▶ Démarrer";
 
-      const textesMinuteur = ["▶ Démarrer", "⏸ Pause", "▶ Reprendre", "🔕 Arrêter l'alarme"];
-      minToggle.textContent = textesMinuteur[etatHorloge.minEtat] || "▶ Démarrer";
+      const textesMinuteur = [
+        "▶ Démarrer",
+        "⏸ Pause",
+        "▶ Reprendre",
+        "🔕 Arrêter l'alarme"
+      ];
 
-      ajouts.forEach(b => { b.disabled = etatHorloge.minEtat !== 0; });
+      minToggle.textContent =
+        textesMinuteur[etatHorloge.minEtat] || "▶ Démarrer";
 
-      alarme.style.display = etatHorloge.alarme ? "block" : "none";
+      ajouts.forEach(b => {
+        b.disabled = etatHorloge.minEtat !== 0;
+      });
+
+      alarme.style.display = etatHorloge.alarme
+        ? "block"
+        : "none";
 
       minStatut.textContent = [
         "Réglage du minuteur",
@@ -312,8 +626,6 @@
       ][etatHorloge.minEtat] || "Minuteur";
 
       tHeure.textContent = etatHorloge.heure || "--:--:--";
-      document.getElementById("infoHeure").textContent =
-        etatHorloge.heure ? "Heure d'Ambi-Bot" : "En attente de synchronisation...";
 
       afficherTemps();
     }
@@ -330,8 +642,11 @@
     const deux = n => String(n).padStart(2, "0");
 
     if (avecHeures || heures > 0) {
-      return deux(heures) + ":" + deux(minutes) + ":" + deux(secondes);
+      return deux(heures) + ":" +
+             deux(minutes) + ":" +
+             deux(secondes);
     }
+
     return deux(minutes) + ":" + deux(secondes);
   }
 
@@ -341,12 +656,22 @@
     const ecoule = Math.max(0, performance.now() - recuLe);
 
     let tempsChrono = etatHorloge.chrono;
-    if (etatHorloge.chronoActif) tempsChrono += ecoule;
-    tChrono.textContent = formaterTemps(tempsChrono, true);
+
+    if (etatHorloge.chronoActif) {
+      tempsChrono += ecoule;
+    }
+
+    tChrono.textContent =
+      formaterTemps(tempsChrono, true);
 
     let tempsMinuteur = etatHorloge.minRestant;
-    if (etatHorloge.minEtat === 1) tempsMinuteur -= ecoule;
-    tMin.textContent = formaterTemps(tempsMinuteur, false);
+
+    if (etatHorloge.minEtat === 1) {
+      tempsMinuteur -= ecoule;
+    }
+
+    tMin.textContent =
+      formaterTemps(tempsMinuteur, false);
   }
 
   setInterval(afficherTemps, 100);
@@ -357,15 +682,20 @@
 
   function publier(action, donnees = {}) {
     if (!client || !connecte) {
-      statut.textContent = "Connecte-toi d'abord à Ambi-Bot.";
+      statut.textContent =
+        "Connecte-toi d'abord à Ambi-Bot.";
       return false;
     }
 
     client.publish(
       TOPIC_COMMANDE,
-      JSON.stringify({ action: action, ...donnees }),
+      JSON.stringify({
+        action: action,
+        ...donnees
+      }),
       { qos: 0 }
     );
+
     return true;
   }
 
@@ -375,7 +705,8 @@
 
   function connecter() {
     if (typeof mqtt === "undefined") {
-      connexionMQTT.textContent = "Impossible de charger la bibliothèque MQTT.";
+      connexionMQTT.textContent =
+        "Impossible de charger la bibliothèque MQTT.";
       return;
     }
 
@@ -383,11 +714,14 @@
     const motDePasse = mqttPassword.value;
 
     if (!utilisateur || !motDePasse) {
-      connexionMQTT.textContent = "Entre ton identifiant et ton mot de passe MQTT.";
+      connexionMQTT.textContent =
+        "Entre ton identifiant et ton mot de passe MQTT.";
       return;
     }
 
-    if (client) client.end(true);
+    if (client) {
+      client.end(true);
+    }
 
     connecte = false;
     etatHorloge = null;
@@ -398,7 +732,9 @@
     client = mqtt.connect(MQTT_URL, {
       username: utilisateur,
       password: motDePasse,
-      clientId: "AmbiBot-Web-" + Math.random().toString(16).substring(2),
+      clientId:
+        "AmbiBot-Web-" +
+        Math.random().toString(16).substring(2),
       clean: true,
       connectTimeout: 10000,
       reconnectPeriod: 3000
@@ -406,11 +742,17 @@
 
     client.on("connect", () => {
       connecte = true;
-      connexionMQTT.textContent = "Connecté à Ambi-Bot !";
+
+      connexionMQTT.textContent =
+        "Connecté à Ambi-Bot !";
+
       connexionMQTT.classList.add("connected");
 
       client.subscribe(TOPIC_ETAT, err => {
-        if (err) connexionMQTT.textContent = "Erreur d'abonnement aux états.";
+        if (err) {
+          connexionMQTT.textContent =
+            "Erreur d'abonnement aux états.";
+        }
       });
     });
 
@@ -439,18 +781,56 @@
 
     client.on("error", err => {
       console.error("Erreur MQTT :", err);
-      connexionMQTT.textContent = "Erreur MQTT : vérifie tes identifiants et les autorisations.";
+      connexionMQTT.textContent =
+        "Erreur MQTT : vérifie tes identifiants et les autorisations.";
     });
   }
 
-  document.getElementById("connecterMQTT").addEventListener("click", connecter);
+  document.getElementById("connecterMQTT")
+    .addEventListener("click", connecter);
 
   // ==========================================
-  // MODE LEDS (activé / désactivé)
+  // HUMEUR
   // ==========================================
 
-  boutonLeds.addEventListener("click", () => {
-    publier("humeur", { value: ledsActives ? HUMEUR_NEUTRE : HUMEUR_LEDS });
+  boutons.forEach(b => {
+    b.addEventListener("click", () => {
+      publier("humeur", {
+        value: Number(b.dataset.h)
+      });
+    });
+  });
+
+  // ==========================================
+  // LEDS
+  // ==========================================
+
+  effets.forEach(b => {
+    b.addEventListener("click", () => {
+      publier("preset", {
+        value: Number(b.dataset.p)
+      });
+    });
+  });
+
+  picker.addEventListener("input", () => {
+    codeCouleur.textContent = picker.value.toUpperCase();
+
+    const maintenant = Date.now();
+
+    if (maintenant - dernierEnvoi > 200) {
+      dernierEnvoi = maintenant;
+
+      publier("couleur", {
+        value: picker.value
+      });
+    }
+  });
+
+  picker.addEventListener("change", () => {
+    publier("couleur", {
+      value: picker.value
+    });
   });
 
   // ==========================================
@@ -459,7 +839,9 @@
 
   modes.forEach(b => {
     b.addEventListener("click", () => {
-      publier("mode", { value: Number(b.dataset.m) });
+      publier("mode", {
+        value: Number(b.dataset.m)
+      });
     });
   });
 
@@ -467,22 +849,256 @@
   // CHRONO
   // ==========================================
 
-  chronoToggle.addEventListener("click", () => publier("chrono", { value: "toggle" }));
-  document.getElementById("chronoReset").addEventListener("click", () => publier("chrono", { value: "reset" }));
+  chronoToggle.addEventListener("click", () => {
+    publier("chrono", {
+      value: "toggle"
+    });
+  });
+
+  document.getElementById("chronoReset")
+    .addEventListener("click", () => {
+      publier("chrono", {
+        value: "reset"
+      });
+    });
 
   // ==========================================
   // MINUTEUR
   // ==========================================
 
-  minToggle.addEventListener("click", () => publier("minuteur", { value: "toggle" }));
-  document.getElementById("minReset").addEventListener("click", () => publier("minuteur", { value: "reset" }));
+  minToggle.addEventListener("click", () => {
+    publier("minuteur", {
+      value: "toggle"
+    });
+  });
+
+  document.getElementById("minReset")
+    .addEventListener("click", () => {
+      publier("minuteur", {
+        value: "reset"
+      });
+    });
 
   ajouts.forEach(b => {
     b.addEventListener("click", () => {
-      publier("minuteur", { value: "add", amount: Number(b.dataset.a) });
+      publier("minuteur", {
+        value: "add",
+        amount: Number(b.dataset.a)
+      });
     });
   });
+
+  // ==========================================
+  // PHRASES AUTOMATIQUES ALEATOIRES
+  // ==========================================
+
+  let phrasesActives = false;
+  let minuteriePhrases = null;
+  let dernierePhrase = "";
+
+  const champPhrases =
+    document.getElementById("phrasesAuto");
+
+  const delaiMin =
+    document.getElementById("delaiMin");
+
+  const delaiMax =
+    document.getElementById("delaiMax");
+
+  const statutAuto =
+    document.getElementById("statutAuto");
+
+  function programmerPhrase() {
+    if (!phrasesActives) return;
+
+    const minimum = Number(delaiMin.value);
+    const maximum = Number(delaiMax.value);
+
+    if (
+      !Number.isFinite(minimum) ||
+      !Number.isFinite(maximum) ||
+      minimum < 1 ||
+      maximum < minimum ||
+      maximum > 1440
+    ) {
+      statutAuto.textContent =
+        "Délais invalides : vérifie les valeurs.";
+      phrasesActives = false;
+      return;
+    }
+
+    const delai =
+      (minimum + Math.random() * (maximum - minimum)) * 60000;
+
+    statutAuto.textContent =
+      "🟢 Activé ! Prochaine phrase dans environ " +
+      Math.ceil(delai / 60000) + " minute(s).";
+
+    minuteriePhrases = setTimeout(() => {
+      if (!phrasesActives) return;
+
+      const liste = champPhrases.value
+        .split("\n")
+        .map(p => p.trim())
+        .filter(p => p.length > 0 && p.length <= 120);
+
+      if (liste.length === 0) {
+        statutAuto.textContent =
+          "Aucune phrase valide. Ajoute des phrases de 120 caractères maximum.";
+        phrasesActives = false;
+        return;
+      }
+
+      let disponibles = liste.filter(
+        p => p !== dernierePhrase
+      );
+
+      if (disponibles.length === 0) {
+        disponibles = liste;
+      }
+
+      const phrase =
+        disponibles[Math.floor(Math.random() * disponibles.length)];
+
+      dernierePhrase = phrase;
+
+      if (client && connecte) {
+        const envoye = publier("parler", {
+          text: phrase,
+          speed: Number(vitesse.value)
+        });
+
+        if (envoye) {
+          statutAuto.textContent =
+            "💬 Phrase envoyée : " + phrase;
+        }
+      } else {
+        statutAuto.textContent =
+          "⚠️ Ambi-Bot est déconnecté. Phrase non envoyée.";
+      }
+
+      // Programmer la prochaine phrase
+      programmerPhrase();
+
+    }, delai);
+  }
+
+  // ACTIVER LES PHRASES AUTOMATIQUES
+  document.getElementById("demarrerAuto")
+    .addEventListener("click", () => {
+
+      if (!client || !connecte) {
+        statutAuto.textContent =
+          "⚠️ Connecte-toi d'abord à Ambi-Bot.";
+        return;
+      }
+
+      const liste = champPhrases.value
+        .split("\n")
+        .map(p => p.trim())
+        .filter(p => p.length > 0 && p.length <= 120);
+
+      if (liste.length === 0) {
+        statutAuto.textContent =
+          "Écris au moins une phrase de 120 caractères maximum.";
+        return;
+      }
+
+      const minimum = Number(delaiMin.value);
+      const maximum = Number(delaiMax.value);
+
+      if (
+        !Number.isFinite(minimum) ||
+        !Number.isFinite(maximum) ||
+        minimum < 1 ||
+        maximum < minimum ||
+        maximum > 1440
+      ) {
+        statutAuto.textContent =
+          "Vérifie les délais minimum et maximum.";
+        return;
+      }
+
+      phrasesActives = true;
+      dernierePhrase = "";
+
+      clearTimeout(minuteriePhrases);
+
+      statutAuto.textContent =
+        "🟢 Phrases automatiques activées !";
+
+      programmerPhrase();
+    });
+
+  // DESACTIVER LES PHRASES AUTOMATIQUES
+  document.getElementById("arreterAuto")
+    .addEventListener("click", () => {
+
+      phrasesActives = false;
+
+      clearTimeout(minuteriePhrases);
+      minuteriePhrases = null;
+
+      statutAuto.textContent =
+        "⏹ Phrases automatiques désactivées.";
+    });
+
+  // ==========================================
+  // VITESSE DE PAROLE
+  // ==========================================
+
+  function nomVitesse(v) {
+    if (v < 70) return "Lente";
+    if (v < 120) return "Normale";
+    if (v < 160) return "Rapide";
+    return "Très rapide";
+  }
+
+  vitesse.addEventListener("input", () => {
+    valVitesse.textContent =
+      nomVitesse(Number(vitesse.value));
+  });
+
+  // ==========================================
+  // TEXTE MANUEL
+  // ==========================================
+
+  champ.addEventListener("input", () => {
+    compteur.textContent =
+      champ.value.length + " / 120";
+  });
+
+  function envoyerTexte() {
+    const texte = champ.value.trim();
+
+    if (!texte) return;
+
+    publier("parler", {
+      text: texte,
+      speed: Number(vitesse.value)
+    });
+  }
+
+  document.getElementById("envoyerTexte")
+    .addEventListener("click", envoyerTexte);
+
+  champ.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      envoyerTexte();
+    }
+  });
+
+  document.getElementById("stopTexte")
+    .addEventListener("click", () => {
+      publier("stop");
+    });
+
+  valVitesse.textContent =
+    nomVitesse(Number(vitesse.value));
+
 </script>
 
 </body>
 </html>
+
